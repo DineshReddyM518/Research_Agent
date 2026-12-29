@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research shelf</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f3;--card:#fff;--ink:#14252b;--line:#c3d0d4;--link:#0b5f73}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1b1f;--card:#17272d;--ink:#e4eef0;--line:#35505a;--link:#7fd0e3}}
+body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:900px;margin:auto}
+input,select{font:inherit;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+input{width:min(100%,360px)}
+ul{list-style:none;padding:0;background:var(--card);border-top:3px solid var(--link)}
+li{padding:10px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+a{color:var(--link)} small{display:block}
+</style></head><body><main>
+<h1>Research shelf</h1>
+<input id="q" placeholder="Search title or topic" aria-label="Search">
+<select id="t" aria-label="Type"><option value="">All types</option><option>Research</option><option>Template</option><option>Study</option></select>
+<p id="n"></p><ul id="list"></ul>
+</main>
+<script src="research_data.js"></script>
+<script>
+const rows = window.RESEARCH || [];
+function draw(){
+  const q = document.getElementById("q").value.toLowerCase(), t = document.getElementById("t").value;
+  const hit = rows.filter(r => (!t || r.type === t) && (r.title + " " + r.topic).toLowerCase().includes(q)).reverse();
+  document.getElementById("n").textContent = rows.length ? hit.length + " results" : "No data yet. Run research_agent.py, then refresh.";
+  document.getElementById("list").replaceChildren(...hit.map(r => {
+    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
+    a.textContent = r.title; if (/^(https?:|reports\/)/.test(r.url)) a.href = r.url; a.target = "_blank"; a.rel = "noopener";
+    s.textContent = r.type + ", " + r.topic + ", added " + r.date;
+    li.append(a, s); return li;
+  }));
+}
+document.getElementById("q").oninput = draw; document.getElementById("t").onchange = draw; draw();
+</script></body></html>
