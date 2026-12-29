@@ -11,6 +11,27 @@ if not os.environ.get("GOOGLE_API_KEY"):
     sys.exit('Set your key first:  $env:GOOGLE_API_KEY="your-key"')
 
 from gpt_researcher import GPTResearcher
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+# Newer Gemini models reply with a list of blocks; GPT Researcher expects plain text.
+def as_text(msg):
+    if isinstance(msg.content, list):
+        msg.content = "".join(
+            b if isinstance(b, str) else b.get("text", "")
+            for b in msg.content
+            if isinstance(b, str) or b.get("type") == "text")
+    return msg
+
+_invoke, _stream = ChatGoogleGenerativeAI.ainvoke, ChatGoogleGenerativeAI.astream
+
+async def ainvoke(self, *args, **kwargs):
+    return as_text(await _invoke(self, *args, **kwargs))
+
+async def astream(self, *args, **kwargs):
+    async for chunk in _stream(self, *args, **kwargs):
+        yield as_text(chunk)
+
+ChatGoogleGenerativeAI.ainvoke, ChatGoogleGenerativeAI.astream = ainvoke, astream
 
 async def main():
     question = " ".join(sys.argv[1:]) or input("Question: ")
